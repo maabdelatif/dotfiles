@@ -1,0 +1,4 @@
+# GitHub repos (owner/name). The repo must contain <name>.zsh.
+# zsh-syntax-highlighting should stay last.
+zsh-users/zsh-autosuggestions
+zsh-users/zsh-syntax-highlighting
