@@ -1,0 +1,3 @@
+# Machine-local overrides live outside the repo (~/.zshrc.local, ~/.tmux.local.conf)
+.DS_Store
+*.swp

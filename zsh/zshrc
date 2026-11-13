@@ -1,0 +1,14 @@
+# ~/.zshrc is a symlink to this file. Resolve it to find the dotfiles repo.
+export DOTFILES="${${(%):-%x}:A:h:h}"
+
+# Shared config, loaded in name order.
+for f in "$DOTFILES"/zsh/conf.d/*.zsh(N); do
+  source "$f"
+done
+unset f
+
+# Per-machine config tracked in git (e.g. zsh/hosts/work-laptop.zsh).
+[[ -f "$DOTFILES/zsh/hosts/${HOST%%.*}.zsh" ]] && source "$DOTFILES/zsh/hosts/${HOST%%.*}.zsh"
+
+# Private, untracked config: secrets, tokens, one-off tweaks.
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

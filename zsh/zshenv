@@ -1,0 +1,5 @@
+# Loaded by every zsh (interactive or not). Keep it to environment variables.
+export EDITOR=nvim
+export VISUAL=nvim
+
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
