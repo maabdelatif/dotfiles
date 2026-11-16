@@ -1,4 +1,4 @@
-# luffy — dotfiles
+# dotfiles
 
 zsh, tmux and Neovim config shared across laptops. Files live in this repo and
 are symlinked into `$HOME`, so editing either side edits the same file.
@@ -6,8 +6,8 @@ are symlinked into `$HOME`, so editing either side edits the same file.
 ## New laptop
 
 ```sh
-git clone <your-remote>/luffy.git ~/workspace/luffy
-cd ~/workspace/luffy
+git clone <your-remote>/dotfiles.git ~/workspace/dotfiles
+cd ~/workspace/dotfiles
 ./install.sh --packages   # installs zsh tmux neovim git fzf ripgrep, then links
 chsh -s "$(command -v zsh)"   # if zsh isn't already your shell
 ```
