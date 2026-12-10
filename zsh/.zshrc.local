@@ -1,5 +1,8 @@
 export GPG_TTY=$(tty)
 
+# Stop your shell from overwriting the tab title
+DISABLE_AUTO_TITLE="true"
+
 # Enable Ctrl-x-e to edit command line
 autoload -U edit-command-line
 # Emacs style
@@ -11,7 +14,7 @@ bindkey '^H' backward-kill-word
 #ZSH prompt
 # Turn off the adam1 theme first, otherwise its precmd hook rewrites PS1.
 prompt off
-PS1="%K{green}%n@%m %1~ %#%k "
+PS1="%K{green}%n@%m %20<…<%1~%<< %#%k "
 
 ## History
 # Do not put commands in history if they start with a space
@@ -20,13 +23,18 @@ setopt HIST_IGNORE_SPACE
 setopt HIST_IGNORE_DUPS
 
 
-export GOROOT="/usr/local/go"
+# Only where Go was installed from the tarball; elsewhere (e.g. Homebrew) go finds its own root.
+[[ -d /usr/local/go ]] && export GOROOT="/usr/local/go"
 
 # Basic Path Includes.
 # Must come _after_ GOROOT is set.
 typeset -U path PATH
 path_items=()
 [[ -d $GOROOT ]] && path_items+=("$GOROOT/bin")
+# `go install` tools (gopls, dlv) that Neovim needs
+[[ -d ${GOPATH:-$HOME/go}/bin ]] && path_items+=("${GOPATH:-$HOME/go}/bin")
+# Neovim installed from the release tarball (Linux)
+[[ -d /opt/nvim-linux-x86_64/bin ]] && path_items+=(/opt/nvim-linux-x86_64/bin)
 path_items+=(/usr/local/bin /usr/local/sbin)
 
 for i in "${path_items[@]}"; do
@@ -83,6 +91,8 @@ bindkey "\e[1;5D" backward-word
 echo "I heard the news that you are planning, to shoot me out of a canon, I heard the piledriver waltz, it woke me up this morning"
 if [[ $OSTYPE == linux* ]]; then
   alias ll="ls -a -l --block-size=MB -G --color --group-directories-first"
+elif command -v gls >/dev/null; then
+  alias ll="gls -a -l -G --color --group-directories-first"
 fi
 
 # Trust these devices once manually if needed; running bluetoothctl here
@@ -93,5 +103,14 @@ fi
 # Keep last: replaces this shell with tmux, so nothing below would run.
 # Skipped inside tmux, when tmux isn't installed, and for `zsh -i -c` / non-terminal shells.
 if [[ -o interactive && -z "$TMUX" && -t 1 && -z "$ZSH_EXECUTION_STRING" ]] && command -v tmux >/dev/null; then
-  exec tmux new-session -A -s dev
+  # macOS terminals set TERM_SESSION_ID: one session per tab, reattached by name.
+  if [[ -n "$TERM_SESSION_ID" ]]; then
+    exec tmux new-session -A -s "${TERM_SESSION_ID//[^[:alnum:]]/}"
+  fi
+  # No per-tab ID (most Linux terminals): reuse a detached session if there is one,
+  # so closing terminals doesn't leave sessions piling up.
+  detached=$(tmux list-sessions -F '#{session_attached} #{session_name}' 2>/dev/null \
+    | awk '$1 == 0 { sub(/^0 /, ""); print; exit }')
+  [[ -n "$detached" ]] && exec tmux attach-session -t "=$detached"
+  exec tmux new-session
 fi
