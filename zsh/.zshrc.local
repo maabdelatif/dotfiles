@@ -98,8 +98,14 @@ fi
 # Keep last: replaces this shell with tmux, so nothing below would run.
 # Skipped inside tmux, when tmux isn't installed, and for `zsh -i -c` / non-terminal shells.
 if [[ -o interactive && -z "$TMUX" && -t 1 && -z "$ZSH_EXECUTION_STRING" ]] && command -v tmux >/dev/null; then
-  # One session per terminal tab (TERM_SESSION_ID), falling back to this shell's PID.
-  id=${TERM_SESSION_ID//[^[:alnum:]]/}
-  [[ -n "$id" ]] || id=$$
-  exec tmux new-session -A -s "$id"
+  # macOS terminals set TERM_SESSION_ID: one session per tab, reattached by name.
+  if [[ -n "$TERM_SESSION_ID" ]]; then
+    exec tmux new-session -A -s "${TERM_SESSION_ID//[^[:alnum:]]/}"
+  fi
+  # No per-tab ID (most Linux terminals): reuse a detached session if there is one,
+  # so closing terminals doesn't leave sessions piling up.
+  detached=$(tmux list-sessions -F '#{session_attached} #{session_name}' 2>/dev/null \
+    | awk '$1 == 0 { sub(/^0 /, ""); print; exit }')
+  [[ -n "$detached" ]] && exec tmux attach-session -t "=$detached"
+  exec tmux new-session
 fi
