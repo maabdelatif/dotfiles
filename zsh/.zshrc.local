@@ -1,5 +1,8 @@
 export GPG_TTY=$(tty)
 
+# Stop your shell from overwriting the tab title
+DISABLE_AUTO_TITLE="true"
+
 # Enable Ctrl-x-e to edit command line
 autoload -U edit-command-line
 # Emacs style
@@ -11,7 +14,7 @@ bindkey '^H' backward-kill-word
 #ZSH prompt
 # Turn off the adam1 theme first, otherwise its precmd hook rewrites PS1.
 prompt off
-PS1="%K{green}%n@%m %1~ %#%k "
+PS1="%K{green}%n@%m %20<…<%1~%<< %#%k "
 
 ## History
 # Do not put commands in history if they start with a space
@@ -83,6 +86,8 @@ bindkey "\e[1;5D" backward-word
 echo "I heard the news that you are planning, to shoot me out of a canon, I heard the piledriver waltz, it woke me up this morning"
 if [[ $OSTYPE == linux* ]]; then
   alias ll="ls -a -l --block-size=MB -G --color --group-directories-first"
+elif command -v gls >/dev/null; then
+  alias ll="gls -a -l -G --color --group-directories-first"
 fi
 
 # Trust these devices once manually if needed; running bluetoothctl here
@@ -93,5 +98,8 @@ fi
 # Keep last: replaces this shell with tmux, so nothing below would run.
 # Skipped inside tmux, when tmux isn't installed, and for `zsh -i -c` / non-terminal shells.
 if [[ -o interactive && -z "$TMUX" && -t 1 && -z "$ZSH_EXECUTION_STRING" ]] && command -v tmux >/dev/null; then
-  exec tmux new-session -A -s dev
+  # One session per terminal tab (TERM_SESSION_ID), falling back to this shell's PID.
+  id=${TERM_SESSION_ID//[^[:alnum:]]/}
+  [[ -n "$id" ]] || id=$$
+  exec tmux new-session -A -s "$id"
 fi
