@@ -31,5 +31,13 @@ require("lazy").setup({
   -- colorscheme that will be used when installing plugins.
   install = { colorscheme = { "habamax" } },
   -- automatically check for plugin updates
-  checker = { enabled = true },
+  checker = { enabled = true , frequency = 86400 }, -- fetch-only; daily instead of hourly
+  local_spec = false,				    -- no project .lazy.lua
+  rocks = { enabled = false },
+  -- Built-in plugins that fetch over the network or unpack archives
+  performance = {
+    rtp = {
+      disabled_plugins = { "netrwPlugin", "tarPlugin", "zipPlugin", "gzip", "net", "spellfile", "tutor", "rplugin" },
+    },
+  },
 })
