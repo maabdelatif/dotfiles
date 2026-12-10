@@ -23,13 +23,16 @@ setopt HIST_IGNORE_SPACE
 setopt HIST_IGNORE_DUPS
 
 
-export GOROOT="/usr/local/go"
+# Only where Go was installed from the tarball; elsewhere (e.g. Homebrew) go finds its own root.
+[[ -d /usr/local/go ]] && export GOROOT="/usr/local/go"
 
 # Basic Path Includes.
 # Must come _after_ GOROOT is set.
 typeset -U path PATH
 path_items=()
 [[ -d $GOROOT ]] && path_items+=("$GOROOT/bin")
+# `go install` tools (gopls, dlv) that Neovim needs
+[[ -d ${GOPATH:-$HOME/go}/bin ]] && path_items+=("${GOPATH:-$HOME/go}/bin")
 path_items+=(/usr/local/bin /usr/local/sbin)
 
 for i in "${path_items[@]}"; do
