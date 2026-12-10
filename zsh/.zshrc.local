@@ -33,6 +33,8 @@ path_items=()
 [[ -d $GOROOT ]] && path_items+=("$GOROOT/bin")
 # `go install` tools (gopls, dlv) that Neovim needs
 [[ -d ${GOPATH:-$HOME/go}/bin ]] && path_items+=("${GOPATH:-$HOME/go}/bin")
+# Neovim installed from the release tarball (Linux)
+[[ -d /opt/nvim-linux-x86_64/bin ]] && path_items+=(/opt/nvim-linux-x86_64/bin)
 path_items+=(/usr/local/bin /usr/local/sbin)
 
 for i in "${path_items[@]}"; do
