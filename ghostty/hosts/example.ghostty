@@ -1,0 +1,3 @@
+# Copy to ghostty/hosts/<hostname>.ghostty (run `hostname -s`) for settings
+# that only apply to one machine, then re-run ./install.sh to link it.
+# font-size = 13
