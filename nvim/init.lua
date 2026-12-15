@@ -7,6 +7,8 @@ vim.cmd.highlight({ "Normal", "guibg=NONE" })
 vim.cmd.highlight({ "Normal", "ctermbg=NONE" })
 vim.opt.number = true
 vim.opt.relativenumber = true
+-- Soft-wrap long lines (wrap is on by default) at word boundaries, not mid-word
+vim.opt.linebreak = true
 -- Machine-local overrides: lua/local.lua (gitignored)
 if vim.uv.fs_stat(vim.fn.stdpath("config") .. "/lua/local.lua") then
   require("local")
