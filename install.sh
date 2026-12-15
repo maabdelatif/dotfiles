@@ -7,6 +7,7 @@
 #                              plus pinned gopls and dlv if Go is installed
 #   ./install.sh --dry-run     show what would happen
 #   ./install.sh --plugins     only bring zsh plugins to the commits pinned in zsh/plugins.txt
+#   ./install.sh --keyd        also copy keyd/*.conf to /etc/keyd (Linux, uses sudo) and reload keyd
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,13 +15,15 @@ BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 DRY_RUN=0
 PACKAGES=0
 PLUGINS_ONLY=0
+KEYD=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --packages) PACKAGES=1 ;;
     --plugins) PLUGINS_ONLY=1 ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --keyd) KEYD=1 ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -140,6 +143,43 @@ install_zsh_plugins() {
   done < "$DOTFILES/zsh/plugins.txt"
 }
 
+# keyd runs as root and its command() action runs shell commands as root, so its
+# config is copied (root-owned) rather than symlinked to a file this user can edit.
+install_keyd() {
+  local src dst changed=0 keyd_bin
+  info "keyd -> /etc/keyd"
+  if [[ "$(uname -s)" != Linux ]]; then
+    echo "  skip    keyd is Linux-only" >&2
+    return
+  fi
+  # Debian/Ubuntu ship the binary as keyd.rvaiya (another package owns the name keyd).
+  keyd_bin="$(command -v keyd.rvaiya || command -v keyd || true)"
+  [[ -n "$keyd_bin" ]] || echo "  note: keyd is not installed (https://github.com/rvaiya/keyd)" >&2
+  for src in "$DOTFILES"/keyd/*.conf; do
+    dst="/etc/keyd/${src##*/}"
+    if [[ -f "$dst" ]] && cmp -s "$src" "$dst"; then
+      echo "  ok      $dst"
+      continue
+    fi
+    if [[ -e "$dst" ]]; then
+      echo "  backup  $dst -> $BACKUP_DIR/keyd/"
+      run mkdir -p "$BACKUP_DIR/keyd"
+      run cp "$dst" "$BACKUP_DIR/keyd/"
+    fi
+    run sudo install -D -m 644 -o root -g root "$src" "$dst"
+    echo "  copied  $dst"
+    changed=1
+  done
+  # /etc/keyd files not in the repo are left alone; list them so they don't go unnoticed.
+  for dst in /etc/keyd/*.conf; do
+    [[ -e "$dst" && ! -e "$DOTFILES/keyd/${dst##*/}" ]] && echo "  extra   $dst (not in repo, left as is)"
+  done
+  if (( changed )) && [[ -n "$keyd_bin" ]]; then
+    run sudo "$keyd_bin" reload
+    echo "  reloaded keyd"
+  fi
+}
+
 if (( PLUGINS_ONLY )); then
   install_zsh_plugins
   exit 0
@@ -175,6 +215,8 @@ elif [[ -L "$ghostty_dir/host.ghostty" ]]; then
 fi
 
 install_zsh_plugins
+
+(( KEYD )) && install_keyd
 
 info "Checking Neovim"
 check_nvim_version
