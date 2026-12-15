@@ -1,4 +1,5 @@
-setopt histignorealldups sharehistory
+# Ignore duplicates anywhere in history, and commands typed with a leading space.
+setopt histignorealldups sharehistory histignorespace
 
 # Use emacs keybindings even if our EDITOR is set to vi
 bindkey -e

@@ -8,11 +8,14 @@ are symlinked into `$HOME`, so editing either side edits the same file.
 ```sh
 git clone <your-remote>/dotfiles.git ~/workspace/dotfiles
 cd ~/workspace/dotfiles
-./install.sh --packages   # installs zsh tmux neovim git fzf ripgrep, then links
+./install.sh --packages   # installs zsh tmux neovim git fzf ripgrep, a C compiler and a
+                          # clipboard tool, plus pinned gopls/dlv if Go is installed; then links
 chsh -s "$(command -v zsh)"   # if zsh isn't already your shell
 ```
 
 Then open `nvim` once; lazy.nvim installs the plugins pinned in `nvim/lazy-lock.json`.
+The config needs Neovim 0.11+; `install.sh` warns if the installed one is older
+(distro packages often are). The release tarball in `/opt/nvim-linux-x86_64` goes first on PATH.
 
 `./install.sh` is safe to re-run. Anything already at a target path is moved to
 `~/.dotfiles-backup/<timestamp>/` first. Use `--dry-run` to preview.
@@ -77,3 +80,10 @@ zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.tx
 - Add or upgrade a zsh plugin: review the code, put `owner/name <commit-sha>` in
   `zsh/plugins.txt` (`git ls-remote --tags <url>` lists release commits), then run
   `zsh-plugins-update`. Plugins run in every shell, so they are never fetched unpinned.
+- Upgrade gopls or dlv: change the version in `GO_TOOLS` in `install.sh`, then
+  `./install.sh --packages`.
+- nvm loads the first time you run `nvm`; until then the newest installed node
+  matching `~/.nvm/alias/default` is on PATH.
+
+CI (`.github/workflows/check.yml`) runs shellcheck on `install.sh` and syntax-checks
+the zsh and Lua files.

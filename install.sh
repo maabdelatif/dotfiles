@@ -3,7 +3,8 @@
 # to ~/.dotfiles-backup/<timestamp>/ before being replaced.
 #
 #   ./install.sh               link configs + fetch zsh plugins
-#   ./install.sh --packages    also install zsh/tmux/neovim/etc. via the system package manager
+#   ./install.sh --packages    also install zsh/tmux/neovim/etc. via the system package manager,
+#                              plus pinned gopls and dlv if Go is installed
 #   ./install.sh --dry-run     show what would happen
 #   ./install.sh --plugins     only bring zsh plugins to the commits pinned in zsh/plugins.txt
 set -euo pipefail
@@ -46,6 +47,19 @@ link() {
 
 install_packages() {
   local pkgs=(zsh tmux neovim git fzf ripgrep curl)
+  # treesitter parsers and codediff.nvim are compiled locally: they need a C compiler and make.
+  # Linux also needs a clipboard tool for tmux copy-mode and the pbcopy/pbpaste aliases.
+  local linux_extra=(xclip)
+  [[ -n "${WAYLAND_DISPLAY:-}" ]] && linux_extra+=(wl-clipboard)
+  if command -v brew >/dev/null; then
+    xcode-select -p >/dev/null 2>&1 || echo "  note: run 'xcode-select --install' for a C compiler" >&2
+  elif command -v apt-get >/dev/null; then
+    pkgs+=(build-essential "${linux_extra[@]}")
+  elif command -v dnf >/dev/null; then
+    pkgs+=(gcc make "${linux_extra[@]}")
+  elif command -v pacman >/dev/null; then
+    pkgs+=(base-devel "${linux_extra[@]}")
+  fi
   info "Installing packages: ${pkgs[*]}"
   if command -v brew >/dev/null; then
     run brew install "${pkgs[@]}"
@@ -58,6 +72,44 @@ install_packages() {
   else
     echo "  no supported package manager found; install manually: ${pkgs[*]}" >&2
   fi
+}
+
+# The nvim config uses vim.lsp.enable and nvim-treesitter's main branch: Neovim 0.11+.
+# Distro packages are often older, so say so instead of failing inside nvim later.
+NVIM_MIN_MINOR=11
+check_nvim_version() {
+  local v minor
+  if ! command -v nvim >/dev/null; then
+    echo "  warning: nvim not found; install Neovim 0.$NVIM_MIN_MINOR or newer" >&2
+    return
+  fi
+  v="$(nvim --version | sed -n '1s/^NVIM v//p')"
+  minor="$(cut -d. -f2 <<<"$v")"
+  if [[ "${v%%.*}" == 0 && "${minor:-0}" -lt $NVIM_MIN_MINOR ]]; then
+    echo "  warning: nvim $v is too old (need 0.$NVIM_MIN_MINOR+). Install the release tarball to" >&2
+    echo "           /opt/nvim-linux-x86_64 (https://github.com/neovim/neovim/releases); zsh puts it first on PATH." >&2
+  else
+    echo "  ok      nvim $v"
+  fi
+}
+
+# Go tools the nvim config uses (LSP and debugger), pinned like everything else.
+# To upgrade: review the release notes, then change the version here.
+GO_TOOLS=(
+  golang.org/x/tools/gopls@v0.24.0
+  github.com/go-delve/delve/cmd/dlv@v1.27.2
+)
+install_go_tools() {
+  if ! command -v go >/dev/null; then
+    echo "  skip    gopls/dlv: go is not installed" >&2
+    return
+  fi
+  info "Go tools -> $(go env GOPATH)/bin"
+  local t
+  for t in "${GO_TOOLS[@]}"; do
+    run go install "$t"
+    echo "  pinned  $t"
+  done
 }
 
 # Each plugin is fetched at the exact commit pinned in zsh/plugins.txt, never
@@ -93,7 +145,10 @@ if (( PLUGINS_ONLY )); then
   exit 0
 fi
 
-(( PACKAGES )) && install_packages
+if (( PACKAGES )); then
+  install_packages
+  install_go_tools
+fi
 
 info "Linking configs"
 link zsh/zshenv     "$HOME/.zshenv"
@@ -119,6 +174,11 @@ elif [[ -L "$ghostty_dir/host.ghostty" ]]; then
   echo "  removed $ghostty_dir/host.ghostty (no ghostty/hosts/$host.ghostty)"
 fi
 
+install_zsh_plugins
+
+info "Checking Neovim"
+check_nvim_version
+
 # ghostty/config uses Monaco. macOS ships it; elsewhere install the bundled copy.
 if [[ "$(uname -s)" != Darwin ]] && command -v fc-list >/dev/null && ! fc-list : family | grep -qx 'Monaco'; then
   info "Installing Monaco font"
@@ -126,8 +186,6 @@ if [[ "$(uname -s)" != Darwin ]] && command -v fc-list >/dev/null && ! fc-list :
   run cp "$DOTFILES/assets/fonts/Monaco.ttf" "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/"
   run fc-cache -f >/dev/null
 fi
-
-install_zsh_plugins
 
 info "Done."
 echo "  Per-machine config (committed):   zsh/hosts/$host.zsh, tmux/hosts/$host.conf, ghostty/hosts/$host.ghostty"
