@@ -30,6 +30,7 @@ The config needs Neovim 0.11+; `install.sh` warns if the installed one is older
 | `nvim/`              | `~/.config/nvim`   |
 | `ghostty/config`     | `~/.config/ghostty/config` |
 | `ghostty/hosts/<host>.ghostty` | `~/.config/ghostty/host.ghostty` |
+| `keyd/*.conf`        | `/etc/keyd/` (copied, not linked; only with `--keyd`) |
 
 ```
 zsh/
@@ -48,6 +49,9 @@ nvim/
 ghostty/
   config              shared terminal config
   hosts/<host>.ghostty  settings for one machine only (font size, keyd-specific keybinds)
+keyd/
+  default.conf        macOS-style modifiers for every keyboard
+  koorui.conf         same layout for the KOORUI 60% in its Mac mode (matched by USB id)
 ```
 
 ## Per-machine settings
@@ -82,6 +86,10 @@ zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.tx
   `zsh-plugins-update`. Plugins run in every shell, so they are never fetched unpinned.
 - Upgrade gopls or dlv: change the version in `GO_TOOLS` in `install.sh`, then
   `./install.sh --packages`.
+- keyd (Linux): edit `keyd/*.conf` here, then `./install.sh --keyd` copies them into
+  `/etc/keyd` with sudo and reloads keyd. keyd runs as root, so its config is root-owned
+  copies rather than symlinks to files you can edit. If you change `/etc/keyd` directly,
+  copy it back into the repo. Panic exit: Backspace + Escape + Enter.
 - nvm loads the first time you run `nvm`; until then the newest installed node
   matching `~/.nvm/alias/default` is on PATH.
 
