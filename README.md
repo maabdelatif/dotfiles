@@ -1,6 +1,6 @@
 # dotfiles
 
-zsh, tmux and Neovim config shared across laptops. Files live in this repo and
+zsh, tmux, Neovim and Ghostty config shared across laptops. Files live in this repo and
 are symlinked into `$HOME`, so editing either side edits the same file.
 
 ## New laptop
@@ -28,6 +28,8 @@ The config needs Neovim 0.11+; `install.sh` warns if the installed one is older
 | `zsh/zshrc`          | `~/.zshrc`         |
 | `tmux/tmux.conf`     | `~/.tmux.conf`     |
 | `nvim/`              | `~/.config/nvim`   |
+| `ghostty/config`     | `~/.config/ghostty/config` |
+| `ghostty/hosts/<host>.ghostty` | `~/.config/ghostty/host.ghostty` |
 
 ```
 zsh/
@@ -43,6 +45,9 @@ assets/
 nvim/
   init.lua, lua/config/, lua/plugins/   (one file per plugin spec)
   lazy-lock.json      pinned plugin versions; commit it to keep laptops in sync
+ghostty/
+  config              shared terminal config
+  hosts/<host>.ghostty  settings for one machine only (font size, keyd-specific keybinds)
 ```
 
 ## Per-machine settings
@@ -52,10 +57,12 @@ Three layers, most general first:
 1. **Shared**: everything in the repo. `zsh/conf.d/80-personal.zsh` holds personal
    zsh setup (prompt, toolchains, aliases) and loads after the other `conf.d/`
    files it overrides. It is committed, so keep secrets out of it.
-2. **Per host, committed**: `zsh/hosts/<host>.zsh` and `tmux/hosts/<host>.conf`,
+2. **Per host, committed**: `zsh/hosts/<host>.zsh`, `tmux/hosts/<host>.conf` and
+   `ghostty/hosts/<host>.ghostty`,
    where `<host>` is the output of `hostname -s`. See the `example.*` files.
 3. **Private, never committed**: `~/.zshrc.local` (secrets, tokens; not in the
-   repo and loaded last), `~/.tmux.local.conf`, `nvim/lua/local.lua` (gitignored).
+   repo and loaded last), `~/.tmux.local.conf`, `nvim/lua/local.lua` (gitignored),
+   `~/.config/ghostty/local.ghostty`.
 
 ## Everyday use
 
@@ -66,6 +73,8 @@ zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.tx
 ```
 
 - Reload tmux config: `prefix` + `r`
+- Reload Ghostty config: `ctrl+shift+,` (`cmd+shift+,` on macOS). A new
+  `ghostty/hosts/<host>.ghostty` needs `./install.sh` once to link it.
 - Update nvim plugins: `:Lazy sync`, then commit `nvim/lazy-lock.json`
 - Add a nvim plugin: new file in `nvim/lua/plugins/` returning a lazy.nvim spec
 - Add or upgrade a zsh plugin: review the code, put `owner/name <commit-sha>` in

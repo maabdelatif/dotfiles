@@ -1,0 +1,12 @@
+# Ghostty config shared by every machine. Linked to ~/.config/ghostty/config.
+# Reload in Ghostty: ctrl+shift+, (Linux) / cmd+shift+, (macOS).
+# List every option: ghostty +show-config --default --docs
+
+font-family = Monaco
+background-opacity = 0.9
+
+# Per-machine (committed): ghostty/hosts/<hostname -s>.ghostty, linked by
+# install.sh to ~/.config/ghostty/host.ghostty. Private (never committed):
+# ~/.config/ghostty/local.ghostty. Both are optional and load last, so they win.
+config-file = ?host.ghostty
+config-file = ?local.ghostty
