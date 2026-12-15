@@ -64,8 +64,6 @@ fi
 
 export GOOGLE_APPLICATION_CREDENTIALS=~/.config/gcloud/application_default_credentials.json
 
-export DOCKER_HOST=unix:///var/run/docker.sock
-
 # pnpm
 export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
@@ -97,8 +95,3 @@ if [[ $OSTYPE == linux* ]]; then
 elif command -v gls >/dev/null; then
   alias ll="gls -a -l -G --color --group-directories-first"
 fi
-
-# Trust these devices once manually if needed; running bluetoothctl here
-# starts a slow external process on every shell startup.
-# bluetoothctl trust 74:45:CE:30:AB:38
-# bluetoothctl trust 14:3F:A6:E2:44:3B
