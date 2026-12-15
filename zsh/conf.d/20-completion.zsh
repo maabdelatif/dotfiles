@@ -1,15 +1,24 @@
 # Extra completion functions (e.g. `poetry completions zsh > ~/.zfunc/_poetry`)
 [[ -d ~/.zfunc ]] && fpath+=~/.zfunc
 
-# Use modern completion system
+# Use modern completion system. The full security check and rebuild of the
+# dump costs ~0.5s, so do it at most once a day; otherwise load the dump as is.
 autoload -Uz compinit
-compinit
+_zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+[[ -d ${_zcompdump:h} ]] || mkdir -p "${_zcompdump:h}"
+_zfresh=($_zcompdump(N.mh-24))   # the dump, if modified in the last 24 hours
+if (( $#_zfresh )); then
+  compinit -C -d "$_zcompdump"
+else
+  compinit -d "$_zcompdump"
+  touch "$_zcompdump"
+fi
+unset _zcompdump _zfresh
 
 zstyle ':completion:*' auto-description 'specify: %d'
 zstyle ':completion:*' completer _expand _complete _correct _approximate
 zstyle ':completion:*' format 'Completing %d'
 zstyle ':completion:*' group-name ''
-zstyle ':completion:*' menu select=2
 if command -v dircolors >/dev/null; then
   eval "$(dircolors -b)"
   zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
