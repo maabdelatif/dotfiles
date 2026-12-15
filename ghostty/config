@@ -6,6 +6,9 @@ font-family = Monaco
 background-opacity = 0.9
 maximize = true
 
+# Close tabs, splits and windows without asking, even if a process is running.
+confirm-close-surface = false
+
 # Per-machine (committed): ghostty/hosts/<hostname -s>.ghostty, linked by
 # install.sh to ~/.config/ghostty/host.ghostty. Private (never committed):
 # ~/.config/ghostty/local.ghostty. Both are optional and load last, so they win.
