@@ -107,10 +107,30 @@ fi
 link tmux/tmux.conf "$HOME/.tmux.conf"
 link nvim           "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 
+host="$(hostname -s 2>/dev/null || hostname)"
+ghostty_dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"
+link ghostty/config "$ghostty_dir/config"
+# Ghostty can't read the hostname itself, so link this machine's file to a fixed
+# name that ghostty/config includes. Drop a link left over from an old hostname.
+if [[ -f "$DOTFILES/ghostty/hosts/$host.ghostty" ]]; then
+  link "ghostty/hosts/$host.ghostty" "$ghostty_dir/host.ghostty"
+elif [[ -L "$ghostty_dir/host.ghostty" ]]; then
+  run rm "$ghostty_dir/host.ghostty"
+  echo "  removed $ghostty_dir/host.ghostty (no ghostty/hosts/$host.ghostty)"
+fi
+
+# ghostty/config uses Monaco. macOS ships it; elsewhere install the bundled copy.
+if [[ "$(uname -s)" != Darwin ]] && command -v fc-list >/dev/null && ! fc-list : family | grep -qx 'Monaco'; then
+  info "Installing Monaco font"
+  run mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+  run cp "$DOTFILES/assets/fonts/Monaco.ttf" "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/"
+  run fc-cache -f >/dev/null
+fi
+
 install_zsh_plugins
 
-host="$(hostname -s 2>/dev/null || hostname)"
 info "Done."
-echo "  Per-machine config (committed):   zsh/hosts/$host.zsh, tmux/hosts/$host.conf"
-echo "  Private config (not committed):   ~/.zshrc.local, ~/.tmux.local.conf, nvim/lua/local.lua"
+echo "  Per-machine config (committed):   zsh/hosts/$host.zsh, tmux/hosts/$host.conf, ghostty/hosts/$host.ghostty"
+echo "  Private config (not committed):   ~/.zshrc.local, ~/.tmux.local.conf, nvim/lua/local.lua,"
+echo "                                    ~/.config/ghostty/local.ghostty"
 [[ "${SHELL##*/}" == zsh ]] || echo "  Make zsh your login shell:  chsh -s \"\$(command -v zsh)\""
