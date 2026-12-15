@@ -1,3 +1,6 @@
+# Personal zsh setup, shared by every machine. Committed to git, so no
+# secrets here: put those in ~/.zshrc.local, which is not in the repo.
+
 export GPG_TTY=$(tty)
 
 # Stop your shell from overwriting the tab title
@@ -99,18 +102,3 @@ fi
 # starts a slow external process on every shell startup.
 # bluetoothctl trust 74:45:CE:30:AB:38
 # bluetoothctl trust 14:3F:A6:E2:44:3B
-
-# Keep last: replaces this shell with tmux, so nothing below would run.
-# Skipped inside tmux, when tmux isn't installed, and for `zsh -i -c` / non-terminal shells.
-if [[ -o interactive && -z "$TMUX" && -t 1 && -z "$ZSH_EXECUTION_STRING" ]] && command -v tmux >/dev/null; then
-  # macOS terminals set TERM_SESSION_ID: one session per tab, reattached by name.
-  if [[ -n "$TERM_SESSION_ID" ]]; then
-    exec tmux new-session -A -s "${TERM_SESSION_ID//[^[:alnum:]]/}"
-  fi
-  # No per-tab ID (most Linux terminals): reuse a detached session if there is one,
-  # so closing terminals doesn't leave sessions piling up.
-  detached=$(tmux list-sessions -F '#{session_attached} #{session_name}' 2>/dev/null \
-    | awk '$1 == 0 { sub(/^0 /, ""); print; exit }')
-  [[ -n "$detached" ]] && exec tmux attach-session -t "=$detached"
-  exec tmux new-session
-fi

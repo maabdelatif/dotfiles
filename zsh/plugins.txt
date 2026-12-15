@@ -1,4 +1,7 @@
-# GitHub repos (owner/name). The repo must contain <name>.zsh.
+# One plugin per line: <owner/name> <full commit SHA>  [# note]
+# The repo must contain <name>.zsh. install.sh fetches exactly that commit and
+# refuses a line without one, so plugin code only changes when this file does.
+# To upgrade: review the new release, then replace the SHA (git ls-remote --tags <url>).
 # zsh-syntax-highlighting should stay last.
-zsh-users/zsh-autosuggestions
-zsh-users/zsh-syntax-highlighting
+zsh-users/zsh-autosuggestions     e52ee8ca55bcc56a17c828767a3f98f22a68d4eb  # v0.7.1
+zsh-users/zsh-syntax-highlighting db085e4661f6aafd24e5acb5b2e17e4dd5dddf3e  # 0.8.0

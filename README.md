@@ -23,14 +23,14 @@ Then open `nvim` once; lazy.nvim installs the plugins pinned in `nvim/lazy-lock.
 |----------------------|--------------------|
 | `zsh/zshenv`         | `~/.zshenv`        |
 | `zsh/zshrc`          | `~/.zshrc`         |
-| `zsh/.zshrc.local`   | `~/.zshrc.local`   |
 | `tmux/tmux.conf`     | `~/.tmux.conf`     |
 | `nvim/`              | `~/.config/nvim`   |
 
 ```
 zsh/
-  conf.d/*.zsh        shared config, loaded in name order (options, completion, prompt, aliases, plugins)
-  plugins.txt         zsh plugins (GitHub owner/name), cloned by install.sh
+  conf.d/*.zsh        shared config, loaded in name order (options, completion, prompt, aliases,
+                      80-personal.zsh for personal setup, plugins)
+  plugins.txt         zsh plugins (GitHub owner/name + pinned commit SHA), fetched by install.sh
   hosts/<host>.zsh    settings for one machine only
 tmux/
   tmux.conf
@@ -46,23 +46,25 @@ nvim/
 
 Three layers, most general first:
 
-1. **Shared**: everything in the repo. `zsh/.zshrc.local` holds personal zsh
-   setup (prompt, toolchains, aliases) and is loaded last, so it can override
-   `conf.d/`. It is committed, so keep secrets out of it.
+1. **Shared**: everything in the repo. `zsh/conf.d/80-personal.zsh` holds personal
+   zsh setup (prompt, toolchains, aliases) and loads after the other `conf.d/`
+   files it overrides. It is committed, so keep secrets out of it.
 2. **Per host, committed**: `zsh/hosts/<host>.zsh` and `tmux/hosts/<host>.conf`,
    where `<host>` is the output of `hostname -s`. See the `example.*` files.
-3. **Private, never committed**: `~/.tmux.local.conf`, `nvim/lua/local.lua`
-   (gitignored).
+3. **Private, never committed**: `~/.zshrc.local` (secrets, tokens; not in the
+   repo and loaded last), `~/.tmux.local.conf`, `nvim/lua/local.lua` (gitignored).
 
 ## Everyday use
 
 ```sh
 dots                     # cd to this repo (alias)
 git pull && ./install.sh # pick up changes on another laptop
-zsh-plugins-update       # update zsh plugins
+zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.txt
 ```
 
 - Reload tmux config: `prefix` + `r`
 - Update nvim plugins: `:Lazy sync`, then commit `nvim/lazy-lock.json`
 - Add a nvim plugin: new file in `nvim/lua/plugins/` returning a lazy.nvim spec
-- Add a zsh plugin: add a line to `zsh/plugins.txt`, re-run `./install.sh`
+- Add or upgrade a zsh plugin: review the code, put `owner/name <commit-sha>` in
+  `zsh/plugins.txt` (`git ls-remote --tags <url>` lists release commits), then run
+  `zsh-plugins-update`. Plugins run in every shell, so they are never fetched unpinned.
