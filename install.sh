@@ -179,6 +179,14 @@ install_zsh_plugins
 info "Checking Neovim"
 check_nvim_version
 
+# ghostty/config uses Monaco. macOS ships it; elsewhere install the bundled copy.
+if [[ "$(uname -s)" != Darwin ]] && command -v fc-list >/dev/null && ! fc-list : family | grep -qx 'Monaco'; then
+  info "Installing Monaco font"
+  run mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+  run cp "$DOTFILES/assets/fonts/Monaco.ttf" "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/"
+  run fc-cache -f >/dev/null
+fi
+
 info "Done."
 echo "  Per-machine config (committed):   zsh/hosts/$host.zsh, tmux/hosts/$host.conf, ghostty/hosts/$host.ghostty"
 echo "  Private config (not committed):   ~/.zshrc.local, ~/.tmux.local.conf, nvim/lua/local.lua,"
