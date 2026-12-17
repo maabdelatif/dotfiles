@@ -79,8 +79,15 @@ zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.tx
 - Reload tmux config: `prefix` + `r`
 - Reload Ghostty config: `ctrl+shift+,` (`cmd+shift+,` on macOS). A new
   `ghostty/hosts/<host>.ghostty` needs `./install.sh` once to link it.
-- Update nvim plugins: `:Lazy sync`, then commit `nvim/lazy-lock.json`
-- Add a nvim plugin: new file in `nvim/lua/plugins/` returning a lazy.nvim spec
+- nvim plugins only run at the commit pinned in `nvim/lazy-lock.json`; nothing checks for or
+  fetches updates in the background. On start nvim warns if an installed plugin is not at its pin.
+- After pulling a changed `lazy-lock.json`: `:Lazy restore`
+- Update nvim plugins: `:Lazy update`, read the changes (`:Lazy log`), then commit `nvim/lazy-lock.json`
+- Add a nvim plugin: new file in `nvim/lua/plugins/` returning a lazy.nvim spec, **and** an entry in
+  `nvim/lazy-lock.json` with the branch and a reviewed 40-character commit SHA. A plugin without
+  a pin is not installed or loaded.
+- Language servers only start in trusted workspaces: `:LspTrust` in a buffer of the project, or
+  `vim.g.lsp_trusted_dirs = { "~/workspace" }` in `nvim/lua/local.lua` to trust everything below a directory.
 - Add or upgrade a zsh plugin: review the code, put `owner/name <commit-sha>` in
   `zsh/plugins.txt` (`git ls-remote --tags <url>` lists release commits), then run
   `zsh-plugins-update`. Plugins run in every shell, so they are never fetched unpinned.

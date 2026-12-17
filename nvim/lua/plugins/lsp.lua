@@ -2,6 +2,8 @@ return {
   {
     "neovim/nvim-lspconfig",
     config = function()
+      -- gopls only starts in workspaces you have trusted (:LspTrust); see config/lsp_trust.lua
+      require("config.lsp_trust").gate("gopls")
       vim.lsp.enable("gopls")
 
       -- Built-in LSP completion (Neovim 0.11+), no completion plugin needed.
