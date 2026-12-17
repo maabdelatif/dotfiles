@@ -180,6 +180,33 @@ install_keyd() {
   fi
 }
 
+# Ubuntu: Ctrl+Cmd+Space opens the emoji picker, as on macOS. With the keyd layout
+# that is physical Ctrl+Alt+Space, which arrives as Super+Ctrl+Space. The hotkey is
+# added to IBus's list, so the default Ctrl+Alt+. keeps working.
+EMOJI_HOTKEY='<Super><Control>space'
+setup_emoji_hotkey() {
+  local id="" current=""
+  [[ -r /etc/os-release ]] && id="$(. /etc/os-release && echo "${ID:-}")"
+  [[ "$id" == ubuntu ]] || return 0
+  info "Emoji picker hotkey (Ubuntu)"
+  if ! command -v gsettings >/dev/null || ! current="$(gsettings get org.freedesktop.ibus.panel.emoji hotkey 2>/dev/null)"; then
+    echo "  skip    IBus emoji settings not found" >&2
+    return
+  fi
+  if [[ "$current" == *"'$EMOJI_HOTKEY'"* ]]; then
+    echo "  ok      $EMOJI_HOTKEY"
+    return
+  fi
+  # Append to the existing list: ['a', 'b'] -> ['a', 'b', 'new'], or @as [] -> ['new'].
+  if [[ "$current" == *"'"* ]]; then
+    current="${current%]}, '$EMOJI_HOTKEY']"
+  else
+    current="['$EMOJI_HOTKEY']"
+  fi
+  run gsettings set org.freedesktop.ibus.panel.emoji hotkey "$current"
+  echo "  set     $EMOJI_HOTKEY"
+}
+
 if (( PLUGINS_ONLY )); then
   install_zsh_plugins
   exit 0
@@ -217,6 +244,8 @@ fi
 install_zsh_plugins
 
 (( KEYD )) && install_keyd
+
+setup_emoji_hotkey
 
 info "Checking Neovim"
 check_nvim_version
