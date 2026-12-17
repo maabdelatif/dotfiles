@@ -250,12 +250,11 @@ setup_emoji_hotkey
 info "Checking Neovim"
 check_nvim_version
 
-# ghostty/config uses Monaco. macOS ships it; elsewhere install the bundled copy.
+# ghostty/config uses Monaco. macOS ships it; it is Apple's font, so the repo
+# doesn't carry a copy. Elsewhere, say so: Ghostty falls back to its default font.
 if [[ "$(uname -s)" != Darwin ]] && command -v fc-list >/dev/null && ! fc-list : family | grep -qx 'Monaco'; then
-  info "Installing Monaco font"
-  run mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
-  run cp "$DOTFILES/assets/fonts/Monaco.ttf" "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/"
-  run fc-cache -f >/dev/null
+  echo "  note: Monaco font not installed; Ghostty will use its default font." >&2
+  echo "        Install it into ~/.local/share/fonts to match macOS." >&2
 fi
 
 info "Done."
