@@ -207,6 +207,41 @@ setup_emoji_hotkey() {
   echo "  set     $EMOJI_HOTKEY"
 }
 
+# Ubuntu: Cmd+Shift+3 captures the screen and Cmd+Shift+4/5 open the screenshot
+# tool, as on macOS. With the keyd layout Cmd sends Ctrl, so these arrive as
+# Ctrl+Shift+3/4/5. Each is added to GNOME's list, so Print keeps working.
+SCREENSHOT_HOTKEYS=(
+  'screenshot <Shift><Control>3'
+  'show-screenshot-ui <Shift><Control>4'
+  'show-screenshot-ui <Shift><Control>5'
+)
+setup_screenshot_hotkeys() {
+  local id="" schema=org.gnome.shell.keybindings entry key hotkey current
+  [[ -r /etc/os-release ]] && id="$(. /etc/os-release && echo "${ID:-}")"
+  [[ "$id" == ubuntu ]] || return 0
+  info "Screenshot hotkeys (Ubuntu)"
+  if ! command -v gsettings >/dev/null || ! gsettings get "$schema" show-screenshot-ui >/dev/null 2>&1; then
+    echo "  skip    GNOME Shell keybindings not found" >&2
+    return
+  fi
+  for entry in "${SCREENSHOT_HOTKEYS[@]}"; do
+    key="${entry%% *}" hotkey="${entry#* }"
+    current="$(gsettings get "$schema" "$key")"
+    if [[ "$current" == *"'$hotkey'"* ]]; then
+      echo "  ok      $key $hotkey"
+      continue
+    fi
+    # Append to the existing list: ['a', 'b'] -> ['a', 'b', 'new'], or @as [] -> ['new'].
+    if [[ "$current" == *"'"* ]]; then
+      current="${current%]}, '$hotkey']"
+    else
+      current="['$hotkey']"
+    fi
+    run gsettings set "$schema" "$key" "$current"
+    echo "  set     $key $hotkey"
+  done
+}
+
 if (( PLUGINS_ONLY )); then
   install_zsh_plugins
   exit 0
@@ -246,6 +281,7 @@ install_zsh_plugins
 (( KEYD )) && install_keyd
 
 setup_emoji_hotkey
+setup_screenshot_hotkeys
 
 info "Checking Neovim"
 check_nvim_version
