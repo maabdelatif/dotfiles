@@ -1,6 +1,6 @@
 # Settings for this machine only (mithrandir, Linux).
 
-font-size = 9.5
+font-size = 10
 adjust-cell-width = -1
 
 # Mac-style shortcuts: keyd remaps Cmd to Ctrl on this laptop.
