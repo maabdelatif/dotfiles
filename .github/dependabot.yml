@@ -1,0 +1,15 @@
+# Dependabot version updates. GitHub Actions is the only ecosystem in this repo
+# Dependabot supports: zsh/plugins.txt and nvim/lazy-lock.json are upgraded by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release before proposing it, so a bad or compromised
+    # release has time to be noticed and pulled.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
