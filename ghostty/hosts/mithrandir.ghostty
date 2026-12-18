@@ -1,6 +1,7 @@
 # Settings for this machine only (mithrandir, Linux).
 
 font-size = 9.5
+adjust-cell-width = -1
 
 # Mac-style shortcuts: keyd remaps Cmd to Ctrl on this laptop.
 keybind = performable:ctrl+c=copy_to_clipboard
