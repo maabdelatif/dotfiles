@@ -1,6 +1,10 @@
 # Settings for this machine only (mithrandir, Linux).
 
 font-size = 10
+# Match gnome-terminal's profile: cell-height-scale 1.15 (width scale 1.0 = default)
+adjust-cell-height = 15%
+# Light grey text instead of pure white (#ffffff)
+foreground = #f2f2f2
 
 # Mac-style shortcuts: keyd remaps Cmd to Ctrl on this laptop.
 keybind = performable:ctrl+c=copy_to_clipboard
