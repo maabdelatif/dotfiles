@@ -143,6 +143,21 @@ install_zsh_plugins() {
   done < "$DOTFILES/zsh/plugins.txt"
 }
 
+# Use the repo's tracked hooks (.githooks/pre-commit lints staged files like CI does).
+enable_git_hooks() {
+  info "Git hooks -> .githooks"
+  if ! git -C "$DOTFILES" rev-parse --git-dir >/dev/null 2>&1; then
+    echo "  skip    $DOTFILES is not a git checkout" >&2
+    return
+  fi
+  if [[ "$(git -C "$DOTFILES" config --get core.hooksPath || true)" == .githooks ]]; then
+    echo "  ok      core.hooksPath"
+    return
+  fi
+  run git -C "$DOTFILES" config core.hooksPath .githooks
+  echo "  set     core.hooksPath .githooks"
+}
+
 # keyd runs as root and its command() action runs shell commands as root, so its
 # config is copied (root-owned) rather than symlinked to a file this user can edit.
 install_keyd() {
@@ -277,6 +292,7 @@ elif [[ -L "$ghostty_dir/host.ghostty" ]]; then
 fi
 
 install_zsh_plugins
+enable_git_hooks
 
 (( KEYD )) && install_keyd
 

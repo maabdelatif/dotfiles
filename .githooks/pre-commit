@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Lint staged files before each commit: the same checks as CI (.github/workflows/check.yml).
+# It checks what is staged, not the working tree, so unstaged edits can't hide a broken commit.
+# A missing linter is skipped with a note (CI still runs it). Bypass: git commit --no-verify.
+# Enabled by ./install.sh (git config core.hooksPath .githooks).
+set -euo pipefail
+
+files=()
+while IFS= read -r -d '' f; do files+=("$f"); done \
+  < <(git diff --cached --name-only --diff-filter=ACMR -z)
+(( ${#files[@]} )) || exit 0
+
+# Write the staged versions to a scratch copy of the tree and lint those.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --prefix="$tmp/" -- "${files[@]}"
+
+sh_files=() zsh_files=() lua_files=()
+for f in "${files[@]}"; do
+  case "$f" in
+    install.sh|.githooks/*) sh_files+=("$f") ;;
+    zsh/zshenv|zsh/zshrc|zsh/conf.d/*.zsh|zsh/hosts/*.zsh) zsh_files+=("$f") ;;
+    nvim/*.lua) lua_files+=("$f") ;;
+  esac
+done
+
+failed=0
+fail() { printf '\033[1;31mpre-commit:\033[0m %s\n' "$*" >&2; failed=1; }
+note() { printf 'pre-commit: %s\n' "$*" >&2; }
+
+cd "$tmp"
+
+if (( ${#sh_files[@]} )); then
+  for f in "${sh_files[@]}"; do bash -n "$f" || fail "bash syntax: $f"; done
+  if command -v shellcheck >/dev/null; then
+    shellcheck "${sh_files[@]}" || fail "shellcheck"
+  else
+    note "shellcheck not installed; skipped (CI runs it)"
+  fi
+fi
+
+if (( ${#zsh_files[@]} )); then
+  if command -v zsh >/dev/null; then
+    for f in "${zsh_files[@]}"; do zsh -n "$f" || fail "zsh syntax: $f"; done
+  else
+    note "zsh not installed; skipped zsh syntax (CI runs it)"
+  fi
+fi
+
+# Neovim runs LuaJIT, which speaks Lua 5.1: use luac5.1 as CI does, else Neovim itself.
+if (( ${#lua_files[@]} )); then
+  if command -v luac5.1 >/dev/null; then
+    for f in "${lua_files[@]}"; do luac5.1 -p "$f" || fail "Lua syntax: $f"; done
+  elif command -v nvim >/dev/null; then
+    cat > .lua-check.lua <<'EOF'
+local bad = false
+for _, f in ipairs(arg) do
+  local ok, err = loadfile(f)
+  if not ok then io.stderr:write(err, "\n"); bad = true end
+end
+os.exit(bad and 1 or 0)
+EOF
+    nvim --clean -l .lua-check.lua "${lua_files[@]}" || fail "Lua syntax"
+  else
+    note "luac5.1 and nvim not installed; skipped Lua syntax (CI runs it)"
+  fi
+fi
+
+(( failed )) && { echo "Commit aborted. Fix the above, or commit with --no-verify to skip." >&2; exit 1; }
+exit 0

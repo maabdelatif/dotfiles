@@ -100,5 +100,8 @@ zsh-plugins-update       # bring zsh plugins to the commits pinned in plugins.tx
 - nvm loads the first time you run `nvm`; until then the newest installed node
   matching `~/.nvm/alias/default` is on PATH.
 
-CI (`.github/workflows/check.yml`) runs shellcheck on `install.sh` and syntax-checks
-the zsh and Lua files.
+CI (`.github/workflows/check.yml`) runs shellcheck on `install.sh` and the git hooks,
+and syntax-checks the zsh and Lua files. `.githooks/pre-commit` runs the same checks on
+staged files before each commit (`./install.sh` enables it via `core.hooksPath`); a linter
+that isn't installed locally is skipped with a note, since CI still runs it. Skip the hook
+once with `git commit --no-verify`.
