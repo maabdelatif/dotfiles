@@ -195,14 +195,22 @@ install_keyd() {
   fi
 }
 
+# Print the distro ID from /etc/os-release (e.g. ubuntu), or nothing if it is missing.
+# It is read in a subshell so its variables don't leak into this script.
+os_id() {
+  [[ -r /etc/os-release ]] || return 0
+  # The file only exists at run time and differs per machine, so shellcheck can't follow it.
+  # shellcheck source=/dev/null
+  (. /etc/os-release && echo "${ID:-}")
+}
+
 # Ubuntu: Ctrl+Cmd+Space opens the emoji picker, as on macOS. With the keyd layout
 # that is physical Ctrl+Alt+Space, which arrives as Super+Ctrl+Space. The hotkey is
 # added to IBus's list, so the default Ctrl+Alt+. keeps working.
 EMOJI_HOTKEY='<Super><Control>space'
 setup_emoji_hotkey() {
-  local id="" current=""
-  [[ -r /etc/os-release ]] && id="$(. /etc/os-release && echo "${ID:-}")"
-  [[ "$id" == ubuntu ]] || return 0
+  local current=""
+  [[ "$(os_id)" == ubuntu ]] || return 0
   info "Emoji picker hotkey (Ubuntu)"
   if ! command -v gsettings >/dev/null || ! current="$(gsettings get org.freedesktop.ibus.panel.emoji hotkey 2>/dev/null)"; then
     echo "  skip    IBus emoji settings not found" >&2
@@ -231,9 +239,8 @@ SCREENSHOT_HOTKEYS=(
   'show-screenshot-ui <Shift><Control>5'
 )
 setup_screenshot_hotkeys() {
-  local id="" schema=org.gnome.shell.keybindings entry key hotkey current
-  [[ -r /etc/os-release ]] && id="$(. /etc/os-release && echo "${ID:-}")"
-  [[ "$id" == ubuntu ]] || return 0
+  local schema=org.gnome.shell.keybindings entry key hotkey current
+  [[ "$(os_id)" == ubuntu ]] || return 0
   info "Screenshot hotkeys (Ubuntu)"
   if ! command -v gsettings >/dev/null || ! gsettings get "$schema" show-screenshot-ui >/dev/null 2>&1; then
     echo "  skip    GNOME Shell keybindings not found" >&2
